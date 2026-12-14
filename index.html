@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Hjemme">
+<title>Hjemme</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: rgba(0,0,0,0); }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    background: #111418; color: #e8eaed;
+    font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-user-select: none; user-select: none;
+    overflow: hidden;
+  }
+  .wrap { padding: 20px 24px; height: 100%; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+  .top { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: baseline; align-items: baseline; margin-bottom: 16px; }
+  .clock { font-size: 64px; font-weight: 200; letter-spacing: 1px; }
+  .date { font-size: 20px; color: #9aa0a6; text-transform: capitalize; }
+  .status { font-size: 14px; color: #9aa0a6; text-align: right; }
+  .gear { font-size: 26px; color: #5f6368; padding: 4px 0 4px 16px; }
+  .row { display: -webkit-flex; display: flex; margin: 0 -8px 16px; }
+  .card { -webkit-flex: 1; flex: 1; background: #1c2026; border-radius: 16px; margin: 0 8px; padding: 18px 20px; }
+  .label { font-size: 15px; color: #9aa0a6; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .big { font-size: 56px; font-weight: 300; line-height: 1.1; }
+  .unit { font-size: 22px; color: #9aa0a6; margin-left: 4px; }
+  .sub { font-size: 16px; color: #9aa0a6; margin-top: 6px; }
+  .air { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+  .metric { width: 33.33%; padding: 6px 0; }
+  .metric .v { font-size: 34px; font-weight: 300; }
+  .good { color: #81c995; } .ok { color: #fdd663; } .bad { color: #f28b82; }
+  .smoke-ok { background: #16281d; }
+  .smoke-alarm { background: #5c1a16; -webkit-animation: pulse 1s infinite; animation: pulse 1s infinite; }
+  @-webkit-keyframes pulse { 50% { opacity: .6; } }
+  @keyframes pulse { 50% { opacity: .6; } }
+  .lights { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -8px; }
+  .light { width: 25%; padding: 0 8px 16px; }
+  .light div { background: #1c2026; border-radius: 16px; padding: 18px 16px; font-size: 19px; min-height: 88px; }
+  .light div.on { background: #f6c945; color: #1a1a1a; }
+  .light div small { display: block; font-size: 14px; opacity: .7; margin-top: 6px; }
+  .grow { -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  /* innstillinger */
+  #settings { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #111418; padding: 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #settings h2 { font-weight: 400; margin-top: 0; }
+  #settings label { display: block; margin: 16px 0 6px; color: #9aa0a6; font-size: 15px; }
+  #settings input[type=text], #settings input[type=password], #settings select {
+    width: 100%; font-size: 18px; padding: 10px; border-radius: 8px; border: 1px solid #3c4043; background: #1c2026; color: #e8eaed; -webkit-appearance: none;
+  }
+  #settings .chk { display: block; padding: 8px 0; font-size: 18px; color: #e8eaed; }
+  #settings .chk input { width: 22px; height: 22px; vertical-align: middle; margin-right: 10px; }
+  .btn { display: inline-block; font-size: 18px; padding: 12px 20px; border-radius: 10px; background: #8ab4f8; color: #111; border: 0; margin: 20px 10px 0 0; }
+  .btn.sec { background: #3c4043; color: #e8eaed; }
+  .hint { color: #9aa0a6; font-size: 14px; margin-top: 6px; line-height: 1.4; }
+  .err { color: #f28b82; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="clock" id="clock">--:--</div>
+      <div class="date" id="date"></div>
+    </div>
+    <div style="display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;">
+      <div class="status" id="status">Starter …</div>
+      <div class="gear" id="gear">⚙︎</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="card">
+      <div class="label">Inne</div>
+      <div><span class="big" id="tIn">–</span><span class="unit">°C</span></div>
+      <div class="sub" id="hIn"></div>
+    </div>
+    <div class="card">
+      <div class="label">Ute</div>
+      <div><span class="big" id="tOut">–</span><span class="unit">°C</span></div>
+      <div class="sub" id="outSrc"></div>
+    </div>
+    <div class="card" id="smokeCard">
+      <div class="label">Røykvarslere</div>
+      <div class="big" id="smoke" style="font-size:40px">–</div>
+      <div class="sub" id="smokeSub"></div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="card">
+      <div class="label">Luftkvalitet <span id="airName" style="text-transform:none"></span></div>
+      <div class="air" id="air"><div class="sub">Ingen luftsensor valgt</div></div>
+    </div>
+  </div>
+
+  <div class="grow">
+    <div class="label" style="margin-bottom:10px">Lys</div>
+    <div class="lights" id="lights"></div>
+  </div>
+</div>
+
+<div id="settings">
+  <h2>Innstillinger</h2>
+  <label>Homey-adresse</label>
+  <input type="text" id="sBase" autocapitalize="off" autocorrect="off" placeholder="https://192-168-1-50.homey.homeylocal.com">
+  <div class="hint">Må starte med https:// fordi siden ligger på GitHub Pages. Bytt ut tallene med Homey-ens lokale IP-adresse, med bindestrek i stedet for punktum.</div>
+
+  <label>API-nøkkel</label>
+  <input type="password" id="sKey" autocapitalize="off" autocorrect="off" placeholder="Lim inn nøkkelen fra my.homey.app">
+  <div class="hint">Lages i Homey-appen eller på my.homey.app under Innstillinger → API-nøkler. Gi den tilgang til å se og styre enheter. Nøkkelen lagres bare på denne iPaden.</div>
+
+  <button class="btn" id="sLoad">Hent enheter</button>
+  <div id="sMsg" class="hint"></div>
+
+  <div id="sDevices" style="display:none">
+    <label>Luftsensor</label><select id="sAir"></select>
+    <label>Innetemperatur fra</label><select id="sIn"></select>
+    <label>Utetemperatur fra</label><select id="sOut"></select>
+    <div class="hint">Velg «Yr (met.no)» hvis du ikke har en utesensor i Homey.</div>
+    <label>Posisjon for Yr (breddegrad, lengdegrad)</label>
+    <input type="text" id="sPos" placeholder="59.91, 10.75">
+    <label>Lys som skal vises</label>
+    <div id="sLights"></div>
+  </div>
+
+  <button class="btn" id="sSave">Lagre</button>
+  <button class="btn sec" id="sCancel">Avbryt</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CFG_KEY = 'homeyDash.v1';
+  var cfg = loadCfg();
+  var devices = {};
+  var lastOk = 0;
+
+  function $(id) { return document.getElementById(id); }
+
+  function loadCfg() {
+    var c = null;
+    try { c = JSON.parse(window.localStorage.getItem(CFG_KEY)); } catch (e) { c = null; }
+    return c || { base: '', key: '', air: '', tin: '', tout: '', pos: '', lights: [] };
+  }
+  function saveCfg() {
+    try { window.localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+  }
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  var DAYS = ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag'];
+  var MONTHS = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
+  function tick() {
+    var d = new Date();
+    $('clock').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    $('date').textContent = DAYS[d.getDay()] + ' ' + d.getDate() + '. ' + MONTHS[d.getMonth()];
+  }
+
+  function req(method, path, body, cb, absolute) {
+    var x = new XMLHttpRequest();
+    var url = absolute ? path : cfg.base.replace(/\/+$/, '') + path;
+    x.open(method, url, true);
+    if (!absolute) x.setRequestHeader('Authorization', 'Bearer ' + cfg.key);
+    if (body) x.setRequestHeader('Content-Type', 'application/json');
+    x.timeout = 15000;
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      if (x.status >= 200 && x.status < 300) {
+        var data = null;
+        try { data = x.responseText ? JSON.parse(x.responseText) : null; } catch (e) {}
+        cb(null, data);
+      } else {
+        cb(new Error(x.status ? 'HTTP ' + x.status : 'Ingen kontakt'), null);
+      }
+    };
+    x.ontimeout = function () { cb(new Error('Tidsavbrudd'), null); };
+    x.send(body ? JSON.stringify(body) : null);
+  }
+
+  function cap(dev, name) {
+    if (!dev || !dev.capabilitiesObj || !dev.capabilitiesObj[name]) return null;
+    return dev.capabilitiesObj[name].value;
+  }
+  function fmt(v, dec) {
+    if (v === null || v === undefined || isNaN(v)) return '–';
+    return Number(v).toFixed(dec).replace('.', ',');
+  }
+
+  function setStatus(txt, isErr) {
+    var s = $('status');
+    s.textContent = txt;
+    s.className = 'status' + (isErr ? ' err' : '');
+  }
+
+  function refresh() {
+    if (!cfg.base || !cfg.key) { setStatus('Trykk ⚙︎ for å sette opp', true); return; }
+    req('GET', '/api/manager/devices/device/', null, function (err, data) {
+      if (err) {
+        var mins = lastOk ? Math.round((Date.now() - lastOk) / 60000) : null;
+        setStatus('Feil: ' + err.message + (mins !== null ? ' (sist ok for ' + mins + ' min siden)' : ''), true);
+        return;
+      }
+      devices = data || {};
+      lastOk = Date.now();
+      var d = new Date();
+      setStatus('Oppdatert ' + pad(d.getHours()) + ':' + pad(d.getMinutes()));
+      render();
+    });
+  }
+
+  function render() {
+    // inne
+    var tin = devices[cfg.tin];
+    $('tIn').textContent = fmt(cap(tin, 'measure_temperature'), 1);
+    var h = cap(tin, 'measure_humidity');
+    $('hIn').textContent = h !== null ? 'Fuktighet ' + fmt(h, 0) + ' %' : (tin ? tin.name : '');
+
+    // ute
+    if (cfg.tout && cfg.tout !== 'yr') {
+      var tout = devices[cfg.tout];
+      $('tOut').textContent = fmt(cap(tout, 'measure_temperature'), 1);
+      $('outSrc').textContent = tout ? tout.name : '';
+    }
+
+    // røyk
+    var alarms = [], count = 0, low = [];
+    for (var id in devices) {
+      if (!devices.hasOwnProperty(id)) continue;
+      var dv = devices[id];
+      if (dv.capabilitiesObj && dv.capabilitiesObj.alarm_smoke) {
+        count++;
+        if (cap(dv, 'alarm_smoke') === true) alarms.push(dv.name);
+        if (cap(dv, 'alarm_battery') === true) low.push(dv.name);
+      }
+    }
+    var sc = $('smokeCard');
+    if (!count) {
+      $('smoke').textContent = 'Ingen';
+      $('smokeSub').textContent = 'Fant ingen røykvarslere i Homey';
+      sc.className = 'card';
+    } else if (alarms.length) {
+      $('smoke').textContent = 'ALARM';
+      $('smokeSub').textContent = alarms.join(', ');
+      sc.className = 'card smoke-alarm';
+    } else {
+      $('smoke').textContent = 'Alt OK';
+      $('smokeSub').textContent = count + ' varslere' + (low.length ? ' · lavt batteri: ' + low.join(', ') : '');
+      sc.className = 'card smoke-ok';
+    }
+
+    renderAir();
+    renderLights();
+  }
+
+  // grenseverdier: [god under, ok under]
+  var AIR = [
+    { c: 'measure_co2', n: 'CO₂', u: 'ppm', d: 0, lim: [800, 1200] },
+    { c: 'measure_pm25', n: 'PM2,5', u: 'µg/m³', d: 0, lim: [10, 25] },
+    { c: 'measure_pm10', n: 'PM10', u: 'µg/m³', d: 0, lim: [20, 50] },
+    { c: 'measure_voc', n: 'VOC', u: '', d: 0, lim: [150, 250] },
+    { c: 'measure_tvoc', n: 'TVOC', u: '', d: 0, lim: [150, 250] },
+    { c: 'measure_humidity', n: 'Fukt', u: '%', d: 0, lim: null },
+    { c: 'measure_temperature', n: 'Temp', u: '°C', d: 1, lim: null },
+    { c: 'measure_pressure', n: 'Trykk', u: 'hPa', d: 0, lim: null }
+  ];
+  function renderAir() {
+    var dev = devices[cfg.air];
+    var el = $('air');
+    if (!dev) { el.innerHTML = '<div class="sub">Ingen luftsensor valgt</div>'; $('airName').textContent = ''; return; }
+    $('airName').textContent = '· ' + dev.name;
+    var html = '';
+    for (var i = 0; i < AIR.length; i++) {
+      var a = AIR[i], v = cap(dev, a.c);
+      if (v === null || v === undefined) continue;
+      var cls = '';
+      if (a.lim) cls = v < a.lim[0] ? 'good' : (v < a.lim[1] ? 'ok' : 'bad');
+      html += '<div class="metric"><div class="label">' + a.n + '</div><div class="v ' + cls + '">' + fmt(v, a.d) +
+        '<span class="unit">' + a.u + '</span></div></div>';
+    }
+    el.innerHTML = html || '<div class="sub">Sensoren rapporterer ingen kjente målinger</div>';
+  }
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function renderLights() {
+    var el = $('lights'), html = '';
+    for (var i = 0; i < cfg.lights.length; i++) {
+      var dv = devices[cfg.lights[i]];
+      if (!dv) continue;
+      var on = cap(dv, 'onoff') === true;
+      var dim = cap(dv, 'dim');
+      html += '<div class="light"><div data-id="' + esc(dv.id) + '" class="' + (on ? 'on' : '') + '">' + esc(dv.name) +
+        '<small>' + (on ? 'På' + (dim !== null ? ' · ' + Math.round(dim * 100) + ' %' : '') : 'Av') + '</small></div></div>';
+    }
+    el.innerHTML = html || '<div class="sub" style="padding:0 8px">Ingen lys valgt</div>';
+  }
+
+  $('lights').addEventListener('click', function (e) {
+    var t = e.target;
+    while (t && t !== this && !t.getAttribute('data-id')) t = t.parentNode;
+    if (!t || t === this) return;
+    var id = t.getAttribute('data-id');
+    var dv = devices[id];
+    if (!dv) return;
+    var next = !(cap(dv, 'onoff') === true);
+    t.className = next ? 'on' : '';
+    dv.capabilitiesObj.onoff.value = next;
+    req('PUT', '/api/manager/devices/device/' + encodeURIComponent(id) + '/capability/onoff', { value: next }, function (err) {
+      if (err) { setStatus('Kunne ikke styre ' + dv.name + ': ' + err.message, true); }
+      setTimeout(refresh, 800);
+    });
+  });
+
+  // Yr / met.no
+  function refreshYr() {
+    if (cfg.tout !== 'yr' || !cfg.pos) return;
+    var p = cfg.pos.split(',');
+    var lat = parseFloat(p[0]), lon = parseFloat(p[1]);
+    if (isNaN(lat) || isNaN(lon)) { $('outSrc').textContent = 'Ugyldig posisjon'; return; }
+    var url = 'https://api.met.no/weatherapi/nowcast/2.0/complete?lat=' + lat.toFixed(4) + '&lon=' + lon.toFixed(4);
+    req('GET', url, null, function (err, data) {
+      if (err || !data) { $('outSrc').textContent = 'Yr: ' + (err ? err.message : 'ingen data'); return; }
+      try {
+        var t = data.properties.timeseries[0].data.instant.details.air_temperature;
+        $('tOut').textContent = fmt(t, 1);
+        $('outSrc').textContent = 'Yr / met.no';
+      } catch (e) { $('outSrc').textContent = 'Yr: uventet svar'; }
+    }, true);
+  }
+
+  // innstillinger
+  function opt(sel, list, val, extra) {
+    var html = '<option value="">– ingen –</option>' + (extra || '');
+    for (var i = 0; i < list.length; i++) {
+      html += '<option value="' + esc(list[i].id) + '"' + (list[i].id === val ? ' selected' : '') + '>' + esc(list[i].name) + '</option>';
+    }
+    sel.innerHTML = html;
+    if (val === 'yr') sel.value = 'yr';
+  }
+  function byName(a, b) { return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0); }
+
+  function fillDeviceLists(data) {
+    var all = [], temps = [], airs = [], lights = [];
+    for (var id in data) {
+      if (!data.hasOwnProperty(id)) continue;
+      var d = data[id], c = d.capabilitiesObj || {};
+      all.push(d);
+      if (c.measure_temperature) temps.push(d);
+      if (c.measure_co2 || c.measure_pm25 || c.measure_voc || c.measure_tvoc) airs.push(d);
+      if (c.onoff && (d['class'] === 'light' || d['class'] === 'socket' || d.virtualClass === 'light')) lights.push(d);
+    }
+    temps.sort(byName); airs.sort(byName); lights.sort(byName);
+    opt($('sAir'), airs, cfg.air);
+    opt($('sIn'), temps, cfg.tin);
+    opt($('sOut'), temps, cfg.tout, '<option value="yr">Yr (met.no)</option>');
+    var html = '';
+    for (var i = 0; i < lights.length; i++) {
+      var checked = cfg.lights.indexOf(lights[i].id) >= 0 ? ' checked' : '';
+      html += '<label class="chk"><input type="checkbox" value="' + esc(lights[i].id) + '"' + checked + '>' + esc(lights[i].name) + '</label>';
+    }
+    $('sLights').innerHTML = html || '<div class="hint">Fant ingen lys</div>';
+    $('sDevices').style.display = 'block';
+    $('sMsg').textContent = 'Fant ' + all.length + ' enheter.';
+    $('sMsg').className = 'hint';
+  }
+
+  function openSettings() {
+    $('sBase').value = cfg.base;
+    $('sKey').value = cfg.key;
+    $('sPos').value = cfg.pos || '';
+    $('settings').style.display = 'block';
+    if (cfg.base && cfg.key) $('sLoad').click();
+  }
+
+  $('gear').addEventListener('click', openSettings);
+  $('sCancel').addEventListener('click', function () { $('settings').style.display = 'none'; });
+  $('sLoad').addEventListener('click', function () {
+    cfg.base = $('sBase').value.replace(/\s+/g, '');
+    cfg.key = $('sKey').value.replace(/\s+/g, '');
+    $('sMsg').textContent = 'Henter …';
+    $('sMsg').className = 'hint';
+    req('GET', '/api/manager/devices/device/', null, function (err, data) {
+      if (err) {
+        $('sMsg').textContent = 'Fikk ikke kontakt: ' + err.message + '. Sjekk adressen, nøkkelen og at iPaden er på samme wifi.';
+        $('sMsg').className = 'hint err';
+        return;
+      }
+      fillDeviceLists(data || {});
+    });
+  });
+  $('sSave').addEventListener('click', function () {
+    cfg.base = $('sBase').value.replace(/\s+/g, '');
+    cfg.key = $('sKey').value.replace(/\s+/g, '');
+    cfg.pos = $('sPos').value;
+    if ($('sDevices').style.display === 'block') {
+      cfg.air = $('sAir').value;
+      cfg.tin = $('sIn').value;
+      cfg.tout = $('sOut').value;
+      var boxes = $('sLights').getElementsByTagName('input');
+      cfg.lights = [];
+      for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) cfg.lights.push(boxes[i].value);
+    }
+    saveCfg();
+    $('settings').style.display = 'none';
+    refresh();
+    refreshYr();
+  });
+
+  tick();
+  setInterval(tick, 10000);
+  refresh();
+  setInterval(refresh, 30000);
+  refreshYr();
+  setInterval(refreshYr, 10 * 60000);
+  // last siden på nytt hver natt, så den aldri henger seg opp
+  setInterval(function () { var d = new Date(); if (d.getHours() === 4 && d.getMinutes() < 1) location.reload(); }, 60000);
+  if (!cfg.base || !cfg.key) openSettings();
+})();
+</script>
+</body>
+</html>
